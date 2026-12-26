@@ -1,0 +1,17 @@
+{
+  "name": "personal-finance-platform",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run --workspaces --if-present typecheck",
+    "build": "npm run --workspaces --if-present build",
+    "lint": "npm run --workspaces --if-present lint"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

@@ -1,0 +1,83 @@
+# Google Cloud Run declarative service YAML for FinLedger API (services/api)
+# Co-located in asia-south1 (Mumbai) alongside Supabase ap-south-1 for low latency.
+#
+# Deploy:
+#   gcloud builds submit --tag asia-south1-docker.pkg.dev/<PROJECT_ID>/finledger/api:latest -f infra/docker/Dockerfile.api .
+#   gcloud run services replace infra/deploy/cloudrun.yaml --region asia-south1
+#
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: finledger-api
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        # "0" = stays within Always Free tier (~1-2s fast boot, NOT Render's ~50s sleep).
+        # Set to "1" for 0ms warm instances (incurs small monthly cost beyond free tier).
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/startup-cpu-boost: "true"
+    spec:
+      containerConcurrency: 40
+      timeoutSeconds: 60
+      containers:
+        - image: asia-south1-docker.pkg.dev/<PROJECT_ID>/finledger/api:latest
+          ports:
+            - name: http1
+              containerPort: 8000
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          env:
+            - name: APP_ENV
+              value: production
+            - name: APP_NAME
+              value: personal-finance-api
+            - name: LOG_LEVEL
+              value: INFO
+            - name: DEFAULT_CURRENCY
+              value: INR
+            - name: DEFAULT_FY_START_MONTH
+              value: "4"
+            - name: SUPABASE_URL
+              value: https://<PROJECT_REF>.supabase.co
+            - name: CORS_ALLOWED_ORIGINS
+              value: https://<YOUR_WEB_DOMAIN>
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: finledger-database-url
+                  key: latest
+            - name: UPSTASH_REDIS_REST_URL
+              valueFrom:
+                secretKeyRef:
+                  name: finledger-upstash-url
+                  key: latest
+            - name: UPSTASH_REDIS_REST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: finledger-upstash-token
+                  key: latest
+            - name: CURSOR_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: finledger-cursor-hmac-secret
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            periodSeconds: 30
+            failureThreshold: 3

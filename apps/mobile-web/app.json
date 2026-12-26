@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "FinLedger",
+    "slug": "finledger-personal-finance",
+    "version": "0.1.0",
+    "scheme": "finledger",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "android": {
+      "package": "com.finledger.personalfinance",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-local-authentication"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

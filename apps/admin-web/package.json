@@ -1,0 +1,14 @@
+{
+  "name": "@pfp/admin-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Super Admin Web Console (16 modules + Data Integrity & Lifecycle)",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pfp/api-client": "0.1.0",
+    "@pfp/shared-types": "0.1.0"
+  }
+}

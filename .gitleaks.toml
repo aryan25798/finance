@@ -1,0 +1,28 @@
+title = "Personal Finance Platform — Secret Scanning Rules"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "upstash-redis-rest-token"
+description = "Upstash Redis REST token"
+regex = '''UPSTASH_REDIS_REST_TOKEN\s*=\s*["']?[A-Za-z0-9+/=_-]{32,}["']?'''
+tags = ["secret", "redis", "upstash"]
+
+[[rules]]
+id = "supabase-service-role-key"
+description = "Supabase secret/service role key"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+tags = ["secret", "supabase"]
+
+[[rules]]
+id = "database-url-with-password"
+description = "Database connection string containing embedded password"
+regex = '''postgres(?:ql)?(?:\+[a-z0-9]+)?://[^:\s]+:[^@\s<]{6,}@'''
+tags = ["secret", "postgres"]
+
+[allowlist]
+paths = [
+  '''\.env\.example$''',
+  '''docs/.*\.md$''',
+]
