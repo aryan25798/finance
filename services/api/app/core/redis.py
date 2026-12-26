@@ -15,8 +15,8 @@ class UpstashRestRedisClient:
     """Async Upstash Redis REST client supporting ping, get, set, and delete."""
 
     def __init__(self, rest_url: str, rest_token: str, timeout_s: float = 5.0) -> None:
-        self._base_url = rest_url.rstrip("/")
-        self._token = rest_token
+        self._base_url = rest_url.strip().rstrip("/")
+        self._token = rest_token.strip()
         self._timeout_s = timeout_s
 
     @property
