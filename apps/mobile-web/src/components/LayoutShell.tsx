@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { label: "Transactions", path: "/transactions" },
   { label: "Budgets", path: "/budgets" },
   { label: "Planning", path: "/planning" },
+  { label: "AI", path: "/ai" },
 ] as const;
 
 export function LayoutShell({ children }: { children: React.ReactNode }) {

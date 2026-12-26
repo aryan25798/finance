@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 from collections.abc import AsyncGenerator
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import text
@@ -9,8 +12,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.auth.dependencies import Principal
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from app.auth.dependencies import Principal
 
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None

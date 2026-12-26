@@ -3,9 +3,12 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from fastapi import Depends, Request
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.jwks import IdentityProvider, SupabaseIdentityProvider
 from app.core.config import get_settings
+from app.core.db import get_db_session
 from app.core.errors import AppError
 
 PrincipalType = Literal["USER", "SUPER_ADMIN"]
@@ -28,9 +31,31 @@ def get_identity_provider() -> IdentityProvider:
     )
 
 
-def get_current_principal(
+async def _resolve_principal_type(session: AsyncSession, auth_subject: str) -> PrincipalType:
+    """Resolves SUPER_ADMIN strictly from security.principal_roles, never JWT body or client."""
+    row = (
+        await session.execute(
+            text(
+                """
+                SELECT r.principal_type
+                FROM security.principal_roles r
+                JOIN finance.user_profiles p ON p.id = r.user_id
+                WHERE p.auth_subject = CAST(:sub AS uuid)
+                  AND r.principal_type = 'SUPER_ADMIN'
+                  AND r.is_active = true
+                LIMIT 1
+                """
+            ),
+            {"sub": auth_subject},
+        )
+    ).first()
+    return "SUPER_ADMIN" if row is not None else "USER"
+
+
+async def get_current_principal(
     request: Request,
     provider: IdentityProvider = Depends(get_identity_provider),
+    session: AsyncSession = Depends(get_db_session),
 ) -> Principal:
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):
@@ -48,10 +73,16 @@ def get_current_principal(
         )
 
     claims = provider.verify_access_token(token)
+    sub = str(claims["sub"])
     aal = claims.get("aal", "aal1")
+
+    principal_type: PrincipalType = "USER"
+    if get_settings().database_url:
+        principal_type = await _resolve_principal_type(session, sub)
+
     return Principal(
-        user_id=str(claims["sub"]),
-        principal_type="USER",  # Elevated strictly from DB security.principal_roles, never JWT body
+        user_id=sub,
+        principal_type=principal_type,
         email=claims.get("email"),
         scopes=frozenset(),
         mfa_verified=(aal == "aal2"),
