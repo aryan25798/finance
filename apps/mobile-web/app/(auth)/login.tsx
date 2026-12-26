@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { z } from "zod";
 import { designTokens } from "@pfp/ui-kit";
@@ -16,10 +16,12 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async () => {
     setError(null);
+    setNotice(null);
     const parsed = AuthSchema.safeParse({ email, password });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Invalid input");
@@ -31,12 +33,21 @@ export default function LoginScreen() {
     }
     setBusy(true);
     try {
+      const emailRedirectTo =
+        Platform.OS === "web" && typeof window !== "undefined"
+          ? `${window.location.origin}/login`
+          : undefined;
       const result =
         mode === "signin"
           ? await supabase.auth.signInWithPassword(parsed.data)
-          : await supabase.auth.signUp(parsed.data);
+          : await supabase.auth.signUp({
+              ...parsed.data,
+              options: emailRedirectTo ? { emailRedirectTo } : undefined,
+            });
       if (result.error) {
         setError(result.error.message);
+      } else if (mode === "signup" && !result.data.session) {
+        setNotice("Account created. Check your email to confirm your address, then sign in.");
       } else {
         router.replace("/");
       }
@@ -75,6 +86,7 @@ export default function LoginScreen() {
           accessibilityLabel="Password"
         />
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
         <Pressable
           onPress={handleSubmit}
           disabled={busy}
@@ -132,6 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   errorText: { color: designTokens.colors.expense, fontSize: 13 },
+  noticeText: { color: designTokens.colors.income, fontSize: 13 },
   btn: {
     backgroundColor: designTokens.colors.accent,
     paddingVertical: 12,
